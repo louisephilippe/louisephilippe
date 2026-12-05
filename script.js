@@ -188,7 +188,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     feed.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth' });
                 }
             });
-            document.body.classList.add('has-posts');
             toggle.hidden = false;
         } catch (error) {
             console.warn('Could not load the posts.', error);
