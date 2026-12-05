@@ -1,6 +1,6 @@
 {
     "profile": {
-        "enabled": true,
+        "enabled": false,
         "showFrom": null,
         "showUntil": null,
         "title": "🧹✨Declutter Sale:",
@@ -11,7 +11,7 @@
         }
     },
     "maintenance": {
-        "enabled": false,
+        "enabled": true,
         "showFrom": null,
         "showUntil": null,
         "title": "🚧 Maintenance Mode:",
