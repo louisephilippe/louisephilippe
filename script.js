@@ -1,14 +1,79 @@
 document.addEventListener('DOMContentLoaded', () => {
-    // Maintenance Mode Toggle
-    const MAINTENANCE_MODE = false; // Set to true to enable maintenance banner
+    const parseScheduleTime = (value, fallback) => {
+        if (value == null) return fallback;
+        if (typeof value !== 'string' || !/(?:Z|[+-]\d{2}:\d{2})$/.test(value)) return NaN;
+        return Date.parse(value);
+    };
 
-    if (MAINTENANCE_MODE) {
-        const banner = document.getElementById('maintenance-banner');
-        if (banner) {
-            banner.classList.remove('hidden');
-            document.body.classList.add('maintenance-active');
+    const bannerText = value => typeof value === 'string' ? value.trim() : '';
+
+    const resolveBannerLink = value => {
+        const url = bannerText(value);
+        if (!url) return null;
+
+        try {
+            const link = new URL(url, document.baseURI);
+            return ['http:', 'https:'].includes(link.protocol) ? link.href : null;
+        } catch {
+            return null;
         }
-    }
+    };
+
+    const renderBanner = (id, config, now) => {
+        const banner = document.getElementById(id);
+        if (!banner || config?.enabled !== true) return null;
+
+        const showFrom = parseScheduleTime(config.showFrom, -Infinity);
+        const showUntil = parseScheduleTime(config.showUntil, Infinity);
+        if (!(showFrom <= now && now < showUntil)) return null;
+
+        const title = bannerText(config.title);
+        const message = bannerText(config.message);
+        const label = bannerText(config.button?.label);
+        const link = resolveBannerLink(config.button?.url);
+        const hasButton = Boolean(label && link);
+        if (!title && !message && !hasButton) return null;
+
+        banner.querySelector('strong').textContent = title;
+        banner.querySelector('span').textContent = message;
+        banner.querySelector('p').hidden = !title && !message;
+
+        if (hasButton) {
+            const button = banner.querySelector('.highlight-button');
+            button.textContent = label;
+            button.href = link;
+            button.hidden = false;
+        }
+
+        banner.hidden = false;
+        return banner;
+    };
+
+    const updateBanners = async () => {
+        try {
+            const response = await fetch('./site-controls.json', { cache: 'no-store' });
+            if (!response.ok) return;
+
+            const config = await response.json();
+            const now = Date.now();
+            renderBanner('profile-banner', config?.profile, now);
+            const maintenanceBanner = renderBanner('maintenance-banner', config?.maintenance, now);
+
+            if (maintenanceBanner) {
+                const reserveBannerSpace = () => {
+                    const height = maintenanceBanner.getBoundingClientRect().height;
+                    document.body.style.setProperty('--maintenance-banner-height', `${height}px`);
+                };
+                reserveBannerSpace();
+                document.body.classList.add('maintenance-active');
+                new ResizeObserver(reserveBannerSpace).observe(maintenanceBanner);
+            }
+        } catch (error) {
+            console.warn('Could not load the banner settings.', error);
+        }
+    };
+
+    updateBanners();
 
     // Announcement Mode Toggle
     const ANNOUNCEMENT_MODE = true; // Set to true to enable announcement box

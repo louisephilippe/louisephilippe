@@ -1,0 +1,21 @@
+{
+    "profile": {
+        "enabled": true,
+        "showFrom": null,
+        "showUntil": null,
+        "title": "🧹✨Declutter Sale:",
+        "message": "Shop my extras on Carousell",
+        "button": {
+            "label": "Shop Now",
+            "url": "https://www.carousell.ph/u/louisephilippe/"
+        }
+    },
+    "maintenance": {
+        "enabled": false,
+        "showFrom": null,
+        "showUntil": null,
+        "title": "🚧 Maintenance Mode:",
+        "message": "We are currently updating the site. Some features may be unavailable.",
+        "button": null
+    }
+}

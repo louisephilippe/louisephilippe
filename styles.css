@@ -363,6 +363,11 @@ body {
     text-align: center;
     padding: 1rem;
     font-weight: 500;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 0.75rem;
     position: fixed;
     top: 0;
     left: 0;
@@ -370,14 +375,14 @@ body {
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
 }
 
-.maintenance-banner.hidden {
+.maintenance-banner[hidden],
+.highlight-card[hidden],
+.highlight-button[hidden] {
     display: none;
 }
 
-/* Adjust container to not be hidden behind fixed banner when active */
 body.maintenance-active {
-    padding-top: 80px;
-    /* Adjust based on banner height */
+    padding-top: calc(var(--maintenance-banner-height, 0px) + 1rem);
 }
 
 /* Highlight Card */
@@ -394,6 +399,12 @@ body.maintenance-active {
     text-align: left;
     z-index: 1;
     border-radius: 28px 28px 0 0;
+}
+
+.maintenance-banner p,
+.highlight-card p {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .highlight-card:hover {
@@ -415,7 +426,10 @@ body.maintenance-active {
     font-weight: 600;
     font-size: 0.95rem;
     transition: all 0.2s ease;
-    white-space: nowrap;
+    flex: 0 0 auto;
+    max-width: 50%;
+    overflow-wrap: anywhere;
+    text-align: center;
 }
 
 .highlight-button:hover {
