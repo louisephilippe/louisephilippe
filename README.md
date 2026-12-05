@@ -13,7 +13,7 @@ The `announcement` section also has `expanded`. Set its `title` and `paragraphs`
 
 ## Posts
 
-The feed starts collapsed. Scroll past the link cards and select the small down arrow to open it.
+The feed starts collapsed. Select the down arrow in the lower-right corner to open it and scroll to the posts. Select it again to close the feed.
 
 To publish a post, edit `posts/feed.json` on GitHub. Add an entry inside the square brackets, with a comma between entries, and commit that one file.
 
