@@ -17,5 +17,20 @@
         "title": "🚧 Maintenance Mode:",
         "message": "We are currently updating the site. Some features may be unavailable.",
         "button": null
+    },
+    "announcement": {
+        "enabled": true,
+        "showFrom": null,
+        "showUntil": null,
+        "title": "Hello 👋 — glad you’re here.",
+        "message": "All the links below points to my confirmed social media pages, contact, and payment details. Follow along for the latest updates!",
+        "button": null,
+        "expanded": {
+            "title": "Latest Updates",
+            "paragraphs": [
+                "v2.0 - We've added Scan to Pay via Instapay. When making payments, you can click the Pay via Instapay tile to view my Instapay QR. Note that transfer fees may apply.",
+                "I will be posting more updates here soon. Stay tuned!"
+            ]
+        }
     }
 }

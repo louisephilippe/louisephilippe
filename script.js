@@ -5,10 +5,10 @@ document.addEventListener('DOMContentLoaded', () => {
         return Date.parse(value);
     };
 
-    const bannerText = value => typeof value === 'string' ? value.trim() : '';
+    const plainText = value => typeof value === 'string' ? value.trim() : '';
 
-    const resolveBannerLink = value => {
-        const url = bannerText(value);
+    const resolveWebLink = value => {
+        const url = plainText(value);
         if (!url) return null;
 
         try {
@@ -19,43 +19,86 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    const renderBanner = (id, config, now) => {
-        const banner = document.getElementById(id);
-        if (!banner || config?.enabled !== true) return null;
+    const shouldShow = (config, now) => {
+        if (config?.enabled !== true) return false;
 
         const showFrom = parseScheduleTime(config.showFrom, -Infinity);
         const showUntil = parseScheduleTime(config.showUntil, Infinity);
-        if (!(showFrom <= now && now < showUntil)) return null;
+        return showFrom <= now && now < showUntil;
+    };
 
-        const title = bannerText(config.title);
-        const message = bannerText(config.message);
-        const label = bannerText(config.button?.label);
-        const link = resolveBannerLink(config.button?.url);
-        const hasButton = Boolean(label && link);
+    const renderLinkButton = (button, config) => {
+        const label = plainText(config?.label);
+        const url = resolveWebLink(config?.url);
+        if (!label || !url) return false;
+
+        button.textContent = label;
+        button.href = url;
+        button.hidden = false;
+        return true;
+    };
+
+    const renderBanner = (id, config, now) => {
+        const banner = document.getElementById(id);
+        if (!banner || !shouldShow(config, now)) return null;
+
+        const title = plainText(config.title);
+        const message = plainText(config.message);
+        const hasButton = renderLinkButton(banner.querySelector('.highlight-button'), config.button);
         if (!title && !message && !hasButton) return null;
 
         banner.querySelector('strong').textContent = title;
         banner.querySelector('span').textContent = message;
         banner.querySelector('p').hidden = !title && !message;
 
-        if (hasButton) {
-            const button = banner.querySelector('.highlight-button');
-            button.textContent = label;
-            button.href = link;
-            button.hidden = false;
-        }
-
         banner.hidden = false;
         return banner;
     };
 
-    const updateBanners = async () => {
+    const renderAnnouncement = (config, now) => {
+        const box = document.getElementById('announcement-box');
+        if (!box || !shouldShow(config, now)) return;
+
+        const title = box.querySelector('.announcement-content h2');
+        const message = box.querySelector('.announcement-content p');
+        const button = box.querySelector('.announcement-button');
+        title.textContent = plainText(config.title);
+        message.textContent = plainText(config.message);
+        title.hidden = !title.textContent;
+        message.hidden = !message.textContent;
+        const hasButton = renderLinkButton(button, config.button);
+        if (!title.textContent && !message.textContent && !hasButton) return;
+
+        const expandedTitle = plainText(config.expanded?.title);
+        const paragraphs = Array.isArray(config.expanded?.paragraphs)
+            ? config.expanded.paragraphs.map(plainText).filter(Boolean)
+            : [];
+        if (expandedTitle || paragraphs.length) {
+            const heading = box.querySelector('.announcement-expanded-content h2');
+            heading.textContent = expandedTitle;
+            heading.hidden = !expandedTitle;
+            const text = box.querySelector('.expanded-text');
+            text.hidden = !paragraphs.length;
+            for (const paragraph of paragraphs) {
+                const element = document.createElement('p');
+                element.className = 'qr-description';
+                element.textContent = paragraph;
+                text.append(element);
+            }
+            box.classList.add('can-expand');
+            setupAnnouncementExpansion(box);
+        }
+        box.hidden = false;
+    };
+
+    const loadSiteControls = async () => {
         try {
             const response = await fetch('./site-controls.json', { cache: 'no-store' });
             if (!response.ok) return;
 
             const config = await response.json();
             const now = Date.now();
+            renderAnnouncement(config?.announcement, now);
             renderBanner('profile-banner', config?.profile, now);
             const maintenanceBanner = renderBanner('maintenance-banner', config?.maintenance, now);
 
@@ -69,30 +112,90 @@ document.addEventListener('DOMContentLoaded', () => {
                 new ResizeObserver(reserveBannerSpace).observe(maintenanceBanner);
             }
         } catch (error) {
-            console.warn('Could not load the banner settings.', error);
+            console.warn('Could not load the site controls.', error);
         }
     };
 
-    updateBanners();
+    const loadPosts = async () => {
+        const feed = document.getElementById('post-feed');
+        const toggle = document.getElementById('post-feed-toggle');
+        if (!feed || !toggle) return;
 
-    // Announcement Mode Toggle
-    const ANNOUNCEMENT_MODE = true; // Set to true to enable announcement box
-    const SHOW_ANNOUNCEMENT_BUTTON = false; // Set to true to show the "Learn More" button
+        try {
+            const response = await fetch('./posts/feed.json', { cache: 'no-store' });
+            if (!response.ok) return;
 
-    if (ANNOUNCEMENT_MODE) {
-        const announcementBox = document.getElementById('announcement-box');
-        if (announcementBox) {
-            announcementBox.classList.remove('hidden');
+            const posts = await response.json();
+            if (!Array.isArray(posts)) return;
 
-            // Handle button visibility
-            if (!SHOW_ANNOUNCEMENT_BUTTON) {
-                const button = announcementBox.querySelector('.announcement-button');
-                if (button) {
-                    button.style.display = 'none';
+            const profile = document.querySelector('.profile-card');
+            const avatar = profile.querySelector('.profile-image').src;
+            const name = profile.querySelector('.profile-name').textContent;
+            const handle = profile.querySelector('.profile-handle').textContent;
+            const fillIdentity = element => {
+                element.querySelector('.feed-avatar').src = avatar;
+                element.querySelector('.feed-name').textContent = name;
+                element.querySelector('.feed-handle').textContent = handle;
+            };
+
+            const template = document.getElementById('post-template');
+            const list = document.createDocumentFragment();
+            const dateFormat = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeZone: 'UTC' });
+            const entries = posts.filter(post => {
+                if (!plainText(post?.text) || !/^\d{4}-\d{2}-\d{2}$/.test(post.date)) return false;
+                const date = new Date(post.date);
+                return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === post.date;
+            }).sort((first, second) => second.date.localeCompare(first.date));
+
+            for (const post of entries) {
+                const card = template.content.cloneNode(true);
+                fillIdentity(card);
+
+                const time = card.querySelector('time');
+                time.dateTime = post.date;
+                time.textContent = dateFormat.format(new Date(post.date));
+
+                const title = card.querySelector('.post-title');
+                title.textContent = plainText(post.title);
+                title.hidden = !title.textContent;
+                card.querySelector('.post-body').textContent = plainText(post.text);
+
+                const url = resolveWebLink(post.link?.url);
+                const label = plainText(post.link?.label);
+                if (url && label) {
+                    const link = card.querySelector('.post-link');
+                    link.href = url;
+                    link.textContent = label;
+                    link.hidden = false;
                 }
+
+                list.append(card);
             }
+
+            if (!list.childElementCount) return;
+            fillIdentity(feed.querySelector('.feed-profile'));
+            feed.querySelector('.post-list').append(list);
+
+            toggle.addEventListener('click', () => {
+                const opening = feed.hidden;
+                feed.hidden = !opening;
+                toggle.setAttribute('aria-expanded', String(opening));
+                toggle.setAttribute('aria-label', opening ? 'Hide posts' : 'Show posts');
+
+                if (opening) {
+                    document.getElementById('posts-heading').focus({ preventScroll: true });
+                    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                    feed.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth' });
+                }
+            });
+            document.body.classList.add('has-posts');
+            toggle.hidden = false;
+        } catch (error) {
+            console.warn('Could not load the posts.', error);
         }
-    }
+    };
+
+    loadPosts();
 
     // Set current year in footer
     const yearSpan = document.getElementById('year');
@@ -142,120 +245,69 @@ document.addEventListener('DOMContentLoaded', () => {
     setupModal('about-modal', 'about-link', '.close-modal');
     setupModal('website-modal', 'website-link', '.close-modal');
 
-    // Announcement Box Expansion Logic
-    const ENABLE_EXPANSION = true; // Set to true to enable expansion, false to disable
-    const announcementBox = document.getElementById('announcement-box');
-    const closeExpandedBtn = document.getElementById('close-announcement-expanded');
-    const expandedContent = announcementBox ? announcementBox.querySelector('.announcement-expanded-content') : null;
-    let placeholder = null;
+    const setupAnnouncementExpansion = announcementBox => {
+        const closeExpandedBtn = document.getElementById('close-announcement-expanded');
+        const expandedContent = announcementBox.querySelector('.announcement-expanded-content');
+        let placeholder = null;
+        let transitionTimer;
 
-    if (announcementBox && closeExpandedBtn && expandedContent) {
-        if (!ENABLE_EXPANSION) {
-            announcementBox.style.cursor = 'default';
-        } else {
-            announcementBox.addEventListener('click', (e) => {
-                // Prevent expansion if clicking close button or if already expanded
-                if (e.target === closeExpandedBtn || announcementBox.classList.contains('expanded')) return;
+        const setBounds = rect => {
+            announcementBox.style.top = `${rect.top}px`;
+            announcementBox.style.left = `${rect.left}px`;
+            announcementBox.style.width = `${rect.width}px`;
+            announcementBox.style.height = `${rect.height}px`;
+        };
 
-                // 1. Get initial position
-                const rect = announcementBox.getBoundingClientRect();
+        announcementBox.addEventListener('click', event => {
+            if (placeholder || event.target.closest('a')) return;
 
-                // 2. Create placeholder to prevent layout shift
-                placeholder = document.createElement('div');
-                placeholder.className = announcementBox.className;
-                placeholder.style.visibility = 'hidden';
-                placeholder.style.height = `${rect.height}px`; // Ensure height is preserved
-                // Copy grid column span if needed, though className should handle it if styles are class-based
-                // Insert placeholder before announcementBox
-                announcementBox.parentNode.insertBefore(placeholder, announcementBox);
+            const rect = announcementBox.getBoundingClientRect();
+            // Keep the card's grid slot while it moves to fixed positioning.
+            placeholder = document.createElement('div');
+            placeholder.className = 'card announcement-card';
+            placeholder.style.visibility = 'hidden';
+            placeholder.style.height = `${rect.height}px`;
+            announcementBox.before(placeholder);
 
-                // 3. Set explicit styles to match current position (FLIP Start)
-                announcementBox.style.top = `${rect.top}px`;
-                announcementBox.style.left = `${rect.left}px`;
-                announcementBox.style.width = `${rect.width}px`;
-                announcementBox.style.height = `${rect.height}px`;
-                announcementBox.style.position = 'fixed';
-                announcementBox.style.zIndex = '9999';
-                announcementBox.style.margin = '0'; // Reset margin to avoid offsets
+            setBounds(rect);
+            announcementBox.style.position = 'fixed';
+            announcementBox.style.zIndex = '9999';
+            announcementBox.style.margin = '0';
+            void announcementBox.offsetWidth;
 
-                // 4. Force reflow
-                void announcementBox.offsetWidth;
+            announcementBox.classList.add('expanded');
+            expandedContent.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
 
-                // 5. Add expanded class (FLIP End)
-                announcementBox.classList.add('expanded');
-                expandedContent.classList.remove('hidden');
-                document.body.style.overflow = 'hidden';
+            transitionTimer = setTimeout(() => {
+                announcementBox.style.top = '';
+                announcementBox.style.left = '';
+                announcementBox.style.width = '';
+                announcementBox.style.height = '';
+            }, 500);
+        });
 
-                // 6. Clear inline styles after transition to allow CSS to control full screen
-                // We keep position: fixed via the class, but we want to remove specific top/left/w/h
-                // so that if window resizes, it stays full screen.
-                setTimeout(() => {
-                    announcementBox.style.top = '';
-                    announcementBox.style.left = '';
-                    announcementBox.style.width = '';
-                    announcementBox.style.height = '';
-                }, 500);
-            });
+        closeExpandedBtn.addEventListener('click', event => {
+            event.stopPropagation();
+            if (!announcementBox.classList.contains('expanded')) return;
 
-            closeExpandedBtn.addEventListener('click', (e) => {
-                e.stopPropagation(); // Prevent triggering the box click
+            clearTimeout(transitionTimer);
+            setBounds(announcementBox.getBoundingClientRect());
+            announcementBox.classList.remove('expanded');
+            expandedContent.classList.add('hidden');
+            document.body.style.overflow = '';
+            void announcementBox.offsetWidth;
+            setBounds(placeholder.getBoundingClientRect());
 
-                if (!placeholder) {
-                    // Fallback if placeholder is missing
-                    announcementBox.classList.remove('expanded');
-                    expandedContent.classList.add('hidden');
-                    document.body.style.overflow = '';
-                    return;
-                }
+            setTimeout(() => {
+                announcementBox.removeAttribute('style');
+                placeholder.remove();
+                placeholder = null;
+            }, 500);
+        });
+    };
 
-                // 1. Get placeholder position (where we want to go back to)
-                const rect = placeholder.getBoundingClientRect();
-
-                // 2. Set styles to current full screen state (FLIP Start for close)
-                // This is needed because we removed them in the timeout above.
-                // Actually, we can just set them to the target immediately because we are removing the class.
-
-                // First, re-apply fixed positioning explicitly to ensure smooth transition from "CSS class fixed" to "inline style fixed"
-                // (Browser might handle this automatically since class has fixed, but let's be safe)
-                announcementBox.style.position = 'fixed';
-                announcementBox.style.zIndex = '9999';
-                announcementBox.style.top = '0px';
-                announcementBox.style.left = '0px';
-                announcementBox.style.width = '100%';
-                announcementBox.style.height = '100%';
-
-                // Force reflow
-                void announcementBox.offsetWidth;
-
-                // 3. Remove expanded class (so we can animate to the target)
-                announcementBox.classList.remove('expanded');
-                expandedContent.classList.add('hidden');
-                document.body.style.overflow = '';
-
-                // 4. Animate to placeholder position (FLIP End for close)
-                announcementBox.style.top = `${rect.top}px`;
-                announcementBox.style.left = `${rect.left}px`;
-                announcementBox.style.width = `${rect.width}px`;
-                announcementBox.style.height = `${rect.height}px`;
-
-                // 5. Cleanup after transition
-                setTimeout(() => {
-                    announcementBox.style.position = '';
-                    announcementBox.style.top = '';
-                    announcementBox.style.left = '';
-                    announcementBox.style.width = '';
-                    announcementBox.style.height = '';
-                    announcementBox.style.zIndex = '';
-                    announcementBox.style.margin = '';
-
-                    if (placeholder && placeholder.parentNode) {
-                        placeholder.parentNode.removeChild(placeholder);
-                        placeholder = null;
-                    }
-                }, 500);
-            });
-        }
-    }
+    loadSiteControls();
 
     // Email Obfuscation Logic
     const emailCards = document.querySelectorAll('.email.card');

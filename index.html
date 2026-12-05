@@ -12,7 +12,7 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
 
-    <link rel="stylesheet" href="styles.css?v=4">
+    <link rel="stylesheet" href="styles.css?v=7">
     <link rel="icon" href="photo-asset/profile-photo.jpeg" type="image/jpeg">
 </head>
 
@@ -21,7 +21,7 @@
         <p><strong></strong> <span></span></p>
         <a class="highlight-button" target="_blank" rel="noopener noreferrer" hidden></a>
     </div>
-    <div class="container">
+    <div id="top" class="container">
         <div class="bento-grid">
             <!-- Profile Group for Overlap -->
             <div class="profile-group">
@@ -51,28 +51,17 @@
             </div>
 
             <!-- Announcement Box (Hidden by default) -->
-            <div id="announcement-box" class="card announcement-card hidden">
+            <div id="announcement-box" class="card announcement-card" hidden>
                 <div class="announcement-content">
-                    <h2>Hello 👋 — glad you’re here.</h2>
-                    <p>All the links below points to my confirmed social media pages, contact, and payment details.
-                        Follow along for the latest updates!</p>
+                    <h2></h2>
+                    <p></p>
                 </div>
                 <div class="announcement-expanded-content hidden">
                     <span class="close-expanded" id="close-announcement-expanded">&times;</span>
-                    <h2>Latest Updates</h2>
-                    <div class="expanded-text">
-                        <p class="qr-description">
-                            v2.0 - We've added Scan to Pay via Instapay. When making payments, you can click the
-                            Pay via Instapay tile to view my Instapay QR. Note that transfer fees may apply.
-                        </p>
-                        <br>
-                        <p class="qr-description">
-                            I will be posting more updates here soon. Stay tuned!
-                        </p>
-                        <!-- Add more content or images here as needed -->
-                    </div>
+                    <h2></h2>
+                    <div class="expanded-text"></div>
                 </div>
-                <a href="#" class="announcement-button">Learn More</a>
+                <a class="announcement-button" target="_blank" rel="noopener noreferrer" hidden></a>
             </div>
 
             <!-- Links -->
@@ -134,6 +123,42 @@
             </a>
         </div>
 
+        <button id="post-feed-toggle" class="post-feed-toggle" type="button" aria-label="Show posts"
+            aria-controls="post-feed" aria-expanded="false" hidden>
+            <span aria-hidden="true"></span>
+        </button>
+
+        <section id="post-feed" class="post-feed" aria-labelledby="posts-heading" hidden>
+            <div class="feed-header">
+                <a class="feed-profile" href="#top" aria-label="Back to top">
+                    <img class="feed-avatar" alt="" width="40" height="40">
+                    <span class="feed-identity">
+                        <strong class="feed-name"></strong>
+                        <span class="feed-handle"></span>
+                    </span>
+                    <span class="feed-top-arrow" aria-hidden="true">↑</span>
+                </a>
+            </div>
+            <h2 id="posts-heading" tabindex="-1">Posts</h2>
+            <div class="post-list"></div>
+        </section>
+
+        <template id="post-template">
+            <article class="post-card">
+                <header class="post-byline">
+                    <img class="feed-avatar" alt="" width="40" height="40">
+                    <div class="feed-identity">
+                        <strong class="feed-name"></strong>
+                        <span class="feed-handle"></span>
+                    </div>
+                    <time></time>
+                </header>
+                <h3 class="post-title" hidden></h3>
+                <p class="post-body"></p>
+                <a class="post-link" hidden></a>
+            </article>
+        </template>
+
         <!-- Instapay Modal -->
         <div id="instapay-modal" class="modal hidden">
             <div class="modal-content">
@@ -192,7 +217,7 @@
         </footer>
     </div>
 
-    <script src="script.js?v=4"></script>
+    <script src="script.js?v=7"></script>
 </body>
 
 </html>

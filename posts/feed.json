@@ -1,0 +1,21 @@
+[
+    {
+        "date": "2026-12-05",
+        "title": "Welcome to my feed",
+        "text": "This is a spot for short updates right here on the site. My social links and contact details are still just above."
+    },
+    {
+        "date": "2026-12-05",
+        "title": "Find me on Threads",
+        "text": "You can also find me on Threads as @louisephilippe.",
+        "link": {
+            "label": "Visit my Threads profile",
+            "url": "https://www.threads.net/@louisephilippe"
+        }
+    },
+    {
+        "date": "2026-12-05",
+        "title": "Pay via InstaPay",
+        "text": "Use the Pay via Instapay card above to open my QR code. Transfer fees may depend on your bank or app."
+    }
+]
